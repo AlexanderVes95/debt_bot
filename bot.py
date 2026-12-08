@@ -10,13 +10,12 @@ import threading
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 
-# Получаем токен Telegram из переменных окружения
+# Получаем токены из переменных окружения
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 if not TELEGRAM_TOKEN:
     raise ValueError("Не найден TELEGRAM_TOKEN в переменных окружения!")
 
-# Инициализация клиента OpenAI (будет использовать OPENAI_API_KEY или PROXYAPI_TOKEN из окружения)
-# Если вы используете ProxyAPI, укажите base_url (например: base_url="https://api.proxyapi.ru/openai/v1")
+# Инициализация клиента OpenAI
 openai_client = OpenAI(
     api_key=os.getenv("OPENAI_API_KEY") or os.getenv("PROXYAPI_TOKEN")
 )
@@ -32,21 +31,19 @@ async def cmd_start(message: types.Message):
         "Готов помочь тебе разобраться с бюджетом и финансовыми трудностями. Напиши мне свой вопрос!"
     )
 
-# Хендлер на любые текстовые сообщения (общение с AI)
+# Хендлер на текстовые сообщения
 @dp.message()
 async def handle_message(message: types.Message):
-    # Показываем статус набора текста, пока думает нейросеть
     await message.bot.send_chat_action(chat_id=message.chat.id, action="typing")
     
     try:
-        # Запрос к OpenAI / ProxyAPI
         response = openai_client.chat.completions.create(
-            model="gpt-4o-mini",  # Можете поменять на нужную модель
+            model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": "Ты помогаешь людям справляться с финансовыми трудностями, даешь полезные и практичные советы по экономии и управлению бюджетом."},
                 {"role": "user", "content": message.text}
             ]
-        }
+        )
         answer = response.choices[0].message.content
         await message.answer(answer)
     except Exception as e:
@@ -54,7 +51,7 @@ async def handle_message(message: types.Message):
         await message.answer("Извините, произошла ошибка при обработке вашего запроса. Попробуйте позже.")
 
 
-# --- МИНИ-СЕРВЕР ДЛЯ RENDER (РЕШЕНИЕ ПРОБЛЕМЫ С ПОРТАМИ) ---
+# --- МИНИ-СЕРВЕР ДЛЯ RENDER ---
 app = Flask(__name__)
 
 @app.route('/')
@@ -64,17 +61,14 @@ def home():
 def run_web_server():
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
-# -----------------------------------------------------------
+# ------------------------------
 
 
 async def main():
-    # Запускаем веб-сервер в отдельном потоке, чтобы Render видел открытый порт
     server_thread = threading.Thread(target=run_web_server, daemon=True)
     server_thread.start()
     
     logging.info("Веб-сервер запущен.")
-    
-    # Запуск бота (Long Polling)
     await dp.start_polling(bot)
 
 
