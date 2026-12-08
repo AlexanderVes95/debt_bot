@@ -3,76 +3,69 @@ import logging
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 from aiogram.utils.keyboard import ReplyKeyboardBuilder
+from openai import AsyncOpenAI
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 
-# Вставьте сюда ваш новый токен от @BotFather
-TOKEN = "9126709972:AAG4HLXDaOsILjLHTzOkL4Mp1SjC1dUaIPY"
+# 1. ВАШИ ТОКЕНЫ (Введите их прямо тут)
+TELEGRAM_TOKEN = "9126709972:AAG4HLXDaOsILjLHTzOkL4Mp1SjC1dUaIPY"
+PROXYAPI_KEY = "sk-OwaoM6dzMPG01IaoqHJ1lnaFErLPs3rL"
 
-bot = Bot(token=TOKEN)
+bot = Bot(token=TELEGRAM_TOKEN)
 dp = Dispatcher()
 
-# Функция создания красивой русскоязычной клавиатуры внизу экрана
+# 2. НАСТРОЙКА ИИ ЧЕРЕЗ PROXYAPI
+openai_client = AsyncOpenAI(
+    api_key=PROXYAPI_KEY, 
+    base_url="https://api.proxyapi.ru/openai/v1"
+)
+
+SYSTEM_PROMPT = (
+    "Ты — профессиональный финансовый консультант по борьбе с долгами и микрозаймами. "
+    "Помогай людям выходить из долговой ямы, составлять планы погашения (снежный ком/лавина), "
+    "успокаивай их и давай юридически грамотные советы. "
+    "КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО советовать брать новые микрозаймы. "
+    "Отвечай вежливо, структурированно, по делу."
+)
+
+# Клавиатура
 def get_main_keyboard():
     builder = ReplyKeyboardBuilder()
     builder.button(text="📊 Стратегия долгов")
     builder.button(text="✉️ Шаблоны для МФО")
     builder.button(text="⚖️ Права при коллекторах")
-    builder.button(text="🆘 Экстренный SOS")
-    builder.adjust(2) # Расположить по 2 кнопки в ряд
+    builder.button(text="🏛️ Банкротство")
+    builder.button(text="🤖 Задать вопрос ИИ")
+    builder.adjust(2)
     return builder.as_markup(resize_keyboard=True)
 
-# Команда /start (Главное приветствие на русском)
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
-    welcome_text = (
-        "Приветствую! 👋\n\n"
-        "Я твой личный помощник по выходу из долговой ямы и микрозаймов (МФО).\n"
-        "Здесь нет осуждения — только четкие алгоритмы, законы и проверенные действия, "
-        "которые помогут вернуть контроль над финансами.\n\n"
-        "Выбери нужный раздел с помощью кнопок внизу 👇"
-    )
-    await message.answer(welcome_text, reply_markup=get_main_keyboard())# Обработка нажатий на русские кнопки
+    await message.answer("Привет! Я твой ИИ-помощник по финансовой свободе. Выбери раздел или напиши вопрос.", reply_markup=get_main_keyboard())
+
 @dp.message()
-async def handle_buttons(message: types.Message):
+async def handle_messages(message: types.Message):
     text = message.text
-    
     if text == "📊 Стратегия долгов":
-        response = (
-            "📊 Стратегия погашения долгов («Снежный ком»):\n\n"
-            "1. Выпиши все МФО и кредиты от меньшего к большему.\n"
-            "2. Плати минимальные платежи по крупным долгам, а все свободные деньги бросай на самый маленький долг, пока не закроешь его полностью.\n"
-            "3. Закрыв первый, переходи к следующему. Это дает быстрые победы и снимает стресс!\n\n"
-            "💡 *Золотое правило: при досрочном погашении всегда выбирай «Уменьшение срока», а не уменьшение платежа.*"
-        )
+        await message.answer("Используй метод 'Снежный ком': гаси сначала самые маленькие долги, платя минимум по остальным.")
     elif text == "✉️ Шаблоны для МФО":
-        response = (
-            "✉️ Шаблон обращения в МФО о переносе даты платежа:\n\n"
-            "Если подходит дата платежа, а денег нет — не прячься. Напиши в поддержку заранее:\n\n"
-            "<i>'Здравствуйте! У меня подходит срок оплаты по договору №... на сумму... В связи с временной задержкой средств не смогу внести платеж в срок. Прошу рассмотреть возможность переноса даты платежа на [дата] без начисления штрафов.'</i>\n\n"
-            "⚠️ *Ни в коем случае не бери новые микрозаймы, чтобы перекрыть старые!*"
-        )
+        await message.answer("Напиши в поддержку заранее: 'Прошу перенести дату платежа до [дата] в связи с задержкой средств'.")
     elif text == "⚖️ Права при коллекторах":
-        response = (
-            "⚖️ Главные права должника (ФЗ-230):\n\n"
-            "• Частота звонков: Коллекторы имеют право звонить не чаще 1 раза в сутки, 2 раз в неделю и 8 раз в месяц.\n"
-            "• Третьи лица: Звонить родственникам или коллегам они не имеют права, если те не давали письменного согласия.\n"
-            "• Отказ от общения: Через 4 месяца просрочки ты имеешь полное право полностью отказаться от взаимодействия с ними."
-        )
-    elif text == "🆘 Экстренный SOS":
-        response = (
-            "🆘 Экстренный план, если денег нет прямо сейчас:\n\n"
-            "1. Не паникуй. Не бери новые МФО.\n"
-            "2. Напиши в поддержку кредиторов заранее с просьбой о пролонгации.\n"
-            "3. Попроси помощи у близких или временно сократи любые расходы."
-        )
+        await message.answer("По ФЗ-230 коллекторы могут звонить не более 1 раза в сутки и 8 раз в месяц.")
+    elif text == "🏛️ Банкротство":
+        await message.answer("Банкротство списывает долги, но влечет запрет на управление компаниями на 3 года.")
+    elif text == "🤖 Задать вопрос ИИ":
+        await message.answer("Пиши свой вопрос — я проанализирую твою ситуацию и составлю план.")
     else:
-        response = "Пожалуйста, используй кнопки меню или отправь /start для перезапуска."
+        # Ответ нейросети
+        await message.bot.send_chat_action(chat_id=message.chat.id, action="typing")
+        completion = await openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}]
+        )
+        await message.answer(completion.choices[0].message.content)
 
-    await message.answer(response, parse_mode="HTML")
-
-# Запуск бота
 async def main():
     await dp.start_polling(bot)
 
