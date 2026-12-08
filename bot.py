@@ -15,9 +15,10 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 if not TELEGRAM_TOKEN:
     raise ValueError("Не найден TELEGRAM_TOKEN в переменных окружения!")
 
-# Инициализация клиента OpenAI
+# Инициализация клиента OpenAI / ProxyAPI с правильным адресом
 openai_client = OpenAI(
-    api_key=os.getenv("OPENAI_API_KEY") or os.getenv("PROXYAPI_TOKEN")
+    api_key=os.getenv("PROXYAPI_TOKEN") or os.getenv("OPENAI_API_KEY"),
+    base_url="https://api.proxyapi.ru/openai/v1"  # Меняйте на ваш прокси, если используете другой
 )
 
 bot = Bot(token=TELEGRAM_TOKEN)
