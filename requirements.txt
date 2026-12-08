@@ -1,2 +1,4 @@
 aiogram
-openai
+   openai
+   flask
+   requests
