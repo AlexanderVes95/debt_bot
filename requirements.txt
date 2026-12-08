@@ -1,4 +1,2 @@
-aiogram
-   openai
-   flask
-   requests
+aiogram>=3.4,<4
+openai>=1.40,<2
